@@ -363,7 +363,7 @@ def pos_interface(request):
 
                 # Clear cart
                 request.session['cart'] = {}
-                messages.success(request, f'Sale completed! Total: ${(subtotal - discount_amount + tax_amount):.2f}')
+                messages.success(request, f'Sale completed! Total: ₹{(subtotal - discount_amount + tax_amount):.2f}')
                 return redirect('sale_detail', pk=sale.pk)
             else:
                 messages.error(request, 'Cart is empty!')
@@ -575,9 +575,9 @@ def export_inventory_pdf(request):
             product.name,
             product.category.name,
             str(product.stock_quantity),
-            f'${product.cost_price:.2f}',
-            f'${product.selling_price:.2f}',
-            f'${product.total_value:.2f}',
+            f'₹{product.cost_price:.2f}',
+            f'₹{product.selling_price:.2f}',
+            f'₹{product.total_value:.2f}',
             'Low Stock' if product.is_low_stock else 'In Stock'
         ])
 
@@ -664,10 +664,10 @@ def export_sales_pdf(request):
         data.append([
             str(sale.id),
             sale.created_at.strftime('%Y-%m-%d %H:%M:%S'),
-            f'${sale.total_amount:.2f}',
-            f'${sale.tax_amount:.2f}',
-            f'${sale.discount_amount:.2f}',
-            f'${sale.net_amount:.2f}',
+            f'₹{sale.total_amount:.2f}',
+            f'₹{sale.tax_amount:.2f}',
+            f'₹{sale.discount_amount:.2f}',
+            f'₹{sale.net_amount:.2f}',
             sale.payment_method
         ])
 

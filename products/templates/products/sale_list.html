@@ -41,10 +41,10 @@
                                     <tr>
                                         <td>#{{ sale.id }}</td>
                                         <td>{{ sale.created_at|date:"M d, Y H:i" }}</td>
-                                        <td>${{ sale.total_amount|floatformat:2 }}</td>
-                                        <td>${{ sale.tax_amount|floatformat:2 }}</td>
-                                        <td>${{ sale.discount_amount|floatformat:2 }}</td>
-                                        <td><strong>${{ sale.net_amount|floatformat:2 }}</strong></td>
+                                        <td>₹{{ sale.total_amount|floatformat:2 }}</td>
+                                        <td>₹{{ sale.tax_amount|floatformat:2 }}</td>
+                                        <td>₹{{ sale.discount_amount|floatformat:2 }}</td>
+                                        <td><strong>₹{{ sale.net_amount|floatformat:2 }}</strong></td>
                                         <td>
                                             <span class="badge bg-info">{{ sale.payment_method }}</span>
                                         </td>

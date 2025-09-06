@@ -27,6 +27,53 @@
 </script>
 {% endif %}
 <script>
+    // Function to format numbers in Indian style
+    function formatIndianNumber(num) {
+        const parts = num.toString().split('.');
+        let integerPart = parts[0];
+        const decimalPart = parts[1] || '';
+
+        // Handle negative numbers
+        const isNegative = integerPart.startsWith('-');
+        if (isNegative) {
+            integerPart = integerPart.substring(1);
+        }
+
+        // Format integer part
+        let lastThree = integerPart.substring(integerPart.length - 3);
+        const otherNumbers = integerPart.substring(0, integerPart.length - 3);
+        if (otherNumbers !== '') {
+            lastThree = ',' + lastThree;
+        }
+        let formatted = otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+
+        // Add negative sign back if needed
+        if (isNegative) {
+            formatted = '-' + formatted;
+        }
+
+        // Add decimal part if exists
+        if (decimalPart) {
+            formatted += '.' + decimalPart;
+        }
+
+        return formatted;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // Format currency amounts in Indian style
+        const currencyElements = document.querySelectorAll('.card-body h3');
+        currencyElements.forEach(element => {
+            const text = element.textContent;
+            if (text.includes('₹')) {
+                const amount = text.replace('₹', '').trim();
+                const formattedAmount = formatIndianNumber(amount);
+                element.textContent = '₹' + formattedAmount;
+            }
+        });
+    });
+</script>
+<script>
     document.addEventListener('DOMContentLoaded', function () {
         // Chart data from Django JSON scripts
         const stockByCategoryData = JSON.parse(document.getElementById('stockByCategoryData').textContent);
@@ -111,7 +158,7 @@
                         return date.toLocaleDateString();
                     }),
                     datasets: [{
-                        label: 'Daily Sales ($)',
+                        label: 'Daily Sales (₹)',
                         data: salesOverTimeData.map(item => parseFloat(item.daily_sales).toFixed(2)),
                         borderColor: '#FF6384',
                         backgroundColor: 'rgba(255, 99, 132, 0.1)',
@@ -154,53 +201,65 @@
 <!-- Metrics Cards -->
 <div class="row mb-4">
     <div class="col-md-3">
-        <div class="card bg-primary text-white">
+        <div class="card">
             <div class="card-body">
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-title">Total Products</h6>
-                        <h4 class="mb-0">{{ total_products }}</h4>
+                        <h6 class="card-title mb-2 text-muted">Total Products</h6>
+                        <h3 class="mb-0">{{ total_products }}</h3>
+                        <small class="text-muted">Active items</small>
                     </div>
-                    <i class="bi bi-boxes fs-1"></i>
+                    <div class="text-primary">
+                        <i class="bi bi-boxes fs-1"></i>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card bg-warning text-white">
+        <div class="card">
             <div class="card-body">
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-title">Low Stock Alerts</h6>
-                        <h4 class="mb-0">{{ low_stock_products }}</h4>
+                        <h6 class="card-title mb-2 text-muted">Low Stock Alerts</h6>
+                        <h3 class="mb-0">{{ low_stock_products }}</h3>
+                        <small class="text-muted">Need attention</small>
                     </div>
-                    <i class="bi bi-exclamation-triangle fs-1"></i>
+                    <div class="text-warning">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card bg-success text-white">
+        <div class="card">
             <div class="card-body">
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-title">Stock Value</h6>
-                        <h4 class="mb-0">${{ total_stock_value|floatformat:2 }}</h4>
+                        <h6 class="card-title mb-2 text-muted">Stock Value</h6>
+                        <h3 class="mb-0">₹{{ total_stock_value|floatformat:2 }}</h3>
+                        <small class="text-muted">Total worth</small>
                     </div>
-                    <i class="bi bi-cash fs-1"></i>
+                    <div class="text-success">
+                        <i class="bi bi-cash fs-1"></i>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card bg-info text-white">
+        <div class="card">
             <div class="card-body">
-                <div class="d-flex justify-content-between">
+                <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-title">Today's Sales</h6>
-                        <h4 class="mb-0">${{ todays_sales|floatformat:2 }}</h4>
+                        <h6 class="card-title mb-2 text-muted">Today's Sales</h6>
+                        <h3 class="mb-0">₹{{ todays_sales|floatformat:2 }}</h3>
+                        <small class="text-muted">Revenue today</small>
                     </div>
-                    <i class="bi bi-graph-up fs-1"></i>
+                    <div class="text-info">
+                        <i class="bi bi-graph-up fs-1"></i>
+                    </div>
                 </div>
             </div>
         </div>

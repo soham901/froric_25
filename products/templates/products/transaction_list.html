@@ -100,8 +100,8 @@
                                                 {% if transaction.transaction_type == 'IN' %}+{% else %}-{% endif %}{{ transaction.quantity }}
                                             </span>
                                         </td>
-                                        <td>${{ transaction.price_per_unit|default:0|floatformat:2 }}</td>
-                                        <td>${{ transaction.total_amount|default:0|floatformat:2 }}</td>
+                                        <td>₹{{ transaction.price_per_unit|default:0|floatformat:2 }}</td>
+                                        <td>₹{{ transaction.total_amount|default:0|floatformat:2 }}</td>
                                         <td>{{ transaction.notes|truncatechars:30 }}</td>
                                         <td>
                                             <a href="{% url 'transaction_edit' transaction.pk %}" class="btn btn-sm btn-outline-primary">

@@ -15,55 +15,51 @@
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Sales Summary (Last 30 Days)</h5>
-            </div>
+                <div class="btn-group" role="group">
+                    <a href="{% url 'export_sales_csv' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-filetype-csv"></i> CSV
+                    </a>
+                    <a href="{% url 'export_sales_excel' %}" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-file-earmark-excel"></i> Excel
+                    </a>
+                    <a href="{% url 'export_sales_pdf' %}" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-file-earmark-pdf"></i> PDF
+                    </a>
+                </div>
+                </div>
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-2">
-                        <div class="text-center">
-                            <h3 class="text-primary">${{ sales_summary.total_sales|default:0|floatformat:2 }}</h3>
-                            <p class="text-muted">Total Sales</p>
-                        </div>
+                <div class="d-flex justify-content-center text-center flex-wrap">
+                    <div class="p-3">
+                        <h3 class="text-primary">
+                            ₹{{ sales_summary.total_sales|default:0|floatformat:2 }}
+                        </h3>
+                        <p class="text-muted">Total Sales</p>
                     </div>
-                    <div class="col-md-2">
-                        <div class="text-center">
-                            <h3 class="text-success">${{ sales_summary.net_sales|default:0|floatformat:2 }}</h3>
-                            <p class="text-muted">Net Sales</p>
-                        </div>
+                    <div class="p-3">
+                        <h3 class="text-success">
+                            ₹{{ sales_summary.net_sales|default:0|floatformat:2 }}
+                        </h3>
+                        <p class="text-muted">Net Sales</p>
                     </div>
-                    <div class="col-md-2">
-                        <div class="text-center">
-                            <h3 class="text-info">${{ sales_summary.total_tax|default:0|floatformat:2 }}</h3>
-                            <p class="text-muted">Total Tax</p>
-                        </div>
+                    <div class="p-3">
+                        <h3 class="text-info">
+                            ₹{{ sales_summary.total_tax|default:0|floatformat:2 }}
+                        </h3>
+                        <p class="text-muted">Total Tax</p>
                     </div>
-                    <div class="col-md-2">
-                        <div class="text-center">
-                            <h3 class="text-warning">${{ sales_summary.total_discount|default:0|floatformat:2 }}</h3>
-                            <p class="text-muted">Total Discount</p>
-                        </div>
+                    <div class="p-3">
+                        <h3 class="text-warning">
+                            ₹{{ sales_summary.total_discount|default:0|floatformat:2 }}
+                        </h3>
+                        <p class="text-muted">Total Discount</p>
                     </div>
-                    <div class="col-md-2">
-                        <div class="text-center">
-                            <h3 class="text-secondary">{{ sales_summary.sales_count|default:0 }}</h3>
-                            <p class="text-muted">Total Transactions</p>
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <div class="text-center">
-                            <div class="btn-group" role="group">
-                                <a href="{% url 'export_sales_csv' %}" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-filetype-csv"></i> CSV
-                                </a>
-                                <a href="{% url 'export_sales_excel' %}" class="btn btn-outline-success btn-sm">
-                                    <i class="bi bi-file-earmark-excel"></i> Excel
-                                </a>
-                                <a href="{% url 'export_sales_pdf' %}" class="btn btn-outline-danger btn-sm">
-                                    <i class="bi bi-file-earmark-pdf"></i> PDF
-                                </a>
-                            </div>
-                        </div>
+                    <div class="p-3">
+                        <h3 class="text-secondary">
+                            {{ sales_summary.sales_count|default:0 }}
+                        </h3>
+                        <p class="text-muted">Total Transactions</p>
                     </div>
                 </div>
             </div>
@@ -110,9 +106,9 @@
                                         <td>{{ product.name }}</td>
                                         <td>{{ product.category.name }}</td>
                                         <td>{{ product.stock_quantity }}</td>
-                                        <td>${{ product.cost_price|floatformat:2 }}</td>
-                                        <td>${{ product.selling_price|floatformat:2 }}</td>
-                                        <td>${{ product.total_value|floatformat:2 }}</td>
+                                        <td>₹{{ product.cost_price|floatformat:2 }}</td>
+                                        <td>₹{{ product.selling_price|floatformat:2 }}</td>
+                                        <td>₹{{ product.total_value|floatformat:2 }}</td>
                                         <td>
                                             {% if product.is_low_stock %}
                                                 <span class="badge bg-warning">Low Stock</span>

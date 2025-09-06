@@ -36,11 +36,11 @@
                         <p><strong>Payment Method:</strong> {{ sale.payment_method }}</p>
                     </div>
                     <div class="col-md-6">
-                        <p><strong>Subtotal:</strong> ${{ sale.total_amount|floatformat:2 }}</p>
-                        <p><strong>Tax:</strong> ${{ sale.tax_amount|floatformat:2 }}</p>
-                        <p><strong>Discount:</strong> ${{ sale.discount_amount|floatformat:2 }}</p>
+                        <p><strong>Subtotal:</strong> ₹{{ sale.total_amount|floatformat:2 }}</p>
+                        <p><strong>Tax:</strong> ₹{{ sale.tax_amount|floatformat:2 }}</p>
+                        <p><strong>Discount:</strong> ₹{{ sale.discount_amount|floatformat:2 }}</p>
                         <hr>
-                        <p><strong class="text-primary">Net Amount:</strong> ${{ sale.net_amount|floatformat:2 }}</p>
+                        <p><strong class="text-primary">Net Amount:</strong> ₹{{ sale.net_amount|floatformat:2 }}</p>
                     </div>
                 </div>
             </div>
@@ -56,7 +56,7 @@
                 <p>Sale Receipt #{{ sale.id }}</p>
                 <p>{{ sale.created_at|date:"M d, Y H:i" }}</p>
                 <hr>
-                <h4 class="text-primary">${{ sale.net_amount|floatformat:2 }}</h4>
+                <h4 class="text-primary">₹{{ sale.net_amount|floatformat:2 }}</h4>
                 <p>{{ sale.payment_method }}</p>
             </div>
         </div>
@@ -87,8 +87,8 @@
                                     <tr>
                                         <td>{{ transaction.product.name }}</td>
                                         <td>{{ transaction.quantity }}</td>
-                                        <td>${{ transaction.price_per_unit|floatformat:2 }}</td>
-                                        <td>${{ transaction.total_amount|floatformat:2 }}</td>
+                                        <td>₹{{ transaction.price_per_unit|floatformat:2 }}</td>
+                                        <td>₹{{ transaction.total_amount|floatformat:2 }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

@@ -67,11 +67,11 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Cost Price</label>
-                            <div class="h5 text-success">${{ product.cost_price }}</div>
+                            <div class="h5 text-success">₹{{ product.cost_price }}</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Selling Price</label>
-                            <div class="h5 text-primary">${{ product.selling_price }}</div>
+                            <div class="h5 text-primary">₹{{ product.selling_price }}</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Profit Margin</label>
@@ -98,7 +98,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Total Value</label>
-                            <div class="h6">${{ total_value|floatformat:2 }}</div>
+                            <div class="h6">₹{{ total_value|floatformat:2 }}</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Created</label>
@@ -151,14 +151,14 @@
                                         </td>
                                         <td>
                                             {% if transaction.price_per_unit %}
-                                                ${{ transaction.price_per_unit }}
+                                                ₹{{ transaction.price_per_unit }}
                                             {% else %}
                                                 -
                                             {% endif %}
                                         </td>
                                         <td>
                                             {% if transaction.total_amount %}
-                                                ${{ transaction.total_amount }}
+                                                ₹{{ transaction.total_amount }}
                                             {% else %}
                                                 -
                                             {% endif %}
