@@ -7,17 +7,10 @@ from django.contrib import messages
 from django import forms
 from django.utils import timezone
 from .models import Product, Category, Transaction, Sale
+from .forms import ProductForm, TransactionForm
 import json
 
-class TransactionForm(forms.ModelForm):
-    class Meta:
-        model = Transaction
-        fields = ['product', 'quantity', 'price_per_unit', 'notes']
-        widgets = {
-            'quantity': forms.NumberInput(attrs={'min': 1}),
-            'price_per_unit': forms.NumberInput(attrs={'step': '0.01'}),
-            'notes': forms.Textarea(attrs={'rows': 3}),
-        }
+
 
 def dashboard(request):
     # Key metrics
@@ -131,8 +124,8 @@ class ProductListView(ListView):
 
 class ProductCreateView(CreateView):
     model = Product
+    form_class = ProductForm
     template_name = 'products/product_form.html'
-    fields = ['name', 'category', 'cost_price', 'selling_price', 'stock_quantity', 'min_stock_level', 'image']
     success_url = reverse_lazy('product_list')
 
     def form_valid(self, form):
@@ -151,8 +144,8 @@ class ProductCreateView(CreateView):
 
 class ProductUpdateView(UpdateView):
     model = Product
+    form_class = ProductForm
     template_name = 'products/product_form.html'
-    fields = ['name', 'category', 'cost_price', 'selling_price', 'stock_quantity', 'min_stock_level', 'image']
     success_url = reverse_lazy('product_list')
 
     def form_valid(self, form):
@@ -235,8 +228,8 @@ def transaction_create(request, transaction_type):
 
 class TransactionUpdateView(UpdateView):
     model = Transaction
+    form_class = TransactionForm
     template_name = 'products/transaction_form.html'
-    fields = ['product', 'quantity', 'price_per_unit', 'notes']
     success_url = reverse_lazy('transaction_list')
 
     def form_valid(self, form):
