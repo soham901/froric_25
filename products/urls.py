@@ -7,4 +7,13 @@ urlpatterns = [
     path('products/add/', views.ProductCreateView.as_view(), name='product_add'),
     path('products/<int:pk>/edit/', views.ProductUpdateView.as_view(), name='product_edit'),
     path('products/<int:pk>/delete/', views.ProductDeleteView.as_view(), name='product_delete'),
+    path('transactions/', views.TransactionListView.as_view(), name='transaction_list'),
+    path('transactions/<str:transaction_type>/add/', views.transaction_create, name='transaction_add'),
+    path('transactions/<int:pk>/edit/', views.TransactionUpdateView.as_view(), name='transaction_edit'),
+    path('pos/', views.pos_interface, name='pos'),
+    path('sales/', views.SaleListView.as_view(), name='sale_list'),
+    path('sales/<int:pk>/', views.sale_detail, name='sale_detail'),
+    path('reports/', views.reports, name='reports'),
+    path('reports/inventory/csv/', views.export_inventory_csv, name='export_inventory_csv'),
+    path('reports/sales/csv/', views.export_sales_csv, name='export_sales_csv'),
 ]

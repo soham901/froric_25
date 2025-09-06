@@ -19,7 +19,7 @@
                 <div class="d-flex justify-content-between">
                     <div>
                         <h6 class="card-title">Total Products</h6>
-                        <h2 class="mb-0">{{ total_products }}</h2>
+                        <h4 class="mb-0">{{ total_products }}</h4>
                     </div>
                     <i class="bi bi-boxes fs-1"></i>
                 </div>
@@ -32,7 +32,7 @@
                 <div class="d-flex justify-content-between">
                     <div>
                         <h6 class="card-title">Low Stock Alerts</h6>
-                        <h2 class="mb-0">{{ low_stock_products }}</h2>
+                        <h4 class="mb-0">{{ low_stock_products }}</h4>
                     </div>
                     <i class="bi bi-exclamation-triangle fs-1"></i>
                 </div>
@@ -45,7 +45,7 @@
                 <div class="d-flex justify-content-between">
                     <div>
                         <h6 class="card-title">Stock Value</h6>
-                        <h2 class="mb-0">${{ total_stock_value|floatformat:2 }}</h2>
+                        <h4 class="mb-0">${{ total_stock_value|floatformat:2 }}</h4>
                     </div>
                     <i class="bi bi-cash fs-1"></i>
                 </div>
@@ -58,7 +58,7 @@
                 <div class="d-flex justify-content-between">
                     <div>
                         <h6 class="card-title">Today's Sales</h6>
-                        <h2 class="mb-0">${{ todays_sales|floatformat:2 }}</h2>
+                        <h4 class="mb-0">${{ todays_sales|floatformat:2 }}</h4>
                     </div>
                     <i class="bi bi-graph-up fs-1"></i>
                 </div>
@@ -81,6 +81,15 @@
                     </a>
                     <a href="{% url 'product_list' %}" class="btn btn-secondary">
                         <i class="bi bi-list"></i> View Products
+                    </a>
+                    <a href="{% url 'pos' %}" class="btn btn-success">
+                        <i class="bi bi-cart"></i> Point of Sale
+                    </a>
+                    <a href="{% url 'transaction_add' 'in' %}" class="btn btn-info">
+                        <i class="bi bi-plus-circle"></i> Stock In
+                    </a>
+                    <a href="{% url 'reports' %}" class="btn btn-warning">
+                        <i class="bi bi-graph-up"></i> Reports
                     </a>
                     <a href="{% url 'admin:index' %}" class="btn btn-outline-primary">
                         <i class="bi bi-gear"></i> Admin Panel
