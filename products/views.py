@@ -5,6 +5,7 @@ from django.db import models
 from django.db.models import Sum, Count
 from django.contrib import messages
 from django import forms
+from django.utils import timezone
 from .models import Product, Category, Transaction, Sale
 
 class TransactionForm(forms.ModelForm):
@@ -70,6 +71,16 @@ class ProductCreateView(CreateView):
     success_url = reverse_lazy('product_list')
 
     def form_valid(self, form):
+        # Generate barcode for new product
+        import random
+        import string
+
+        while True:
+            barcode = ''.join(random.choices(string.digits, k=12))
+            if not Product.objects.filter(barcode=barcode).exists():
+                form.instance.barcode = barcode
+                break
+
         messages.success(self.request, 'Product created successfully!')
         return super().form_valid(form)
 
@@ -155,51 +166,78 @@ class TransactionUpdateView(UpdateView):
 
 # Sales Views
 def pos_interface(request):
-    products = Product.objects.filter(stock_quantity__gt=0)
+    # Query available products (QuerySet kept for server-side rendering)
+    products_qs = Product.objects.filter(stock_quantity__gt=0)
+
+    # JSON-serializable product list for the frontend JS
+    products_list = list(products_qs.values(
+        'id', 'name', 'selling_price', 'stock_quantity', 'image', 'barcode'
+    ))
+
+    # Ensure cart keys are strings (session serialization) and item totals exist
     cart = request.session.get('cart', {})
 
+    # Normalize existing cart items (in case older sessions lack 'total')
+    for pid, item in list(cart.items()):
+        # ensure numeric types
+        item['price'] = float(item.get('price', 0))
+        item['quantity'] = int(item.get('quantity', 0))
+        item['total'] = float(item.get('total', item['price'] * item['quantity']))
+        cart[pid] = item
+
     if request.method == 'POST':
+        # Add to cart
         if 'add_to_cart' in request.POST:
-            product_id = request.POST.get('product_id')
+            product_id = str(request.POST.get('product_id'))
             quantity = int(request.POST.get('quantity', 1))
+
+            # Load product to validate price/stock
+            product = Product.objects.get(id=product_id)
 
             if product_id in cart:
                 cart[product_id]['quantity'] += quantity
             else:
-                product = Product.objects.get(id=product_id)
                 cart[product_id] = {
                     'name': product.name,
                     'price': float(product.selling_price),
-                    'quantity': quantity
+                    'quantity': quantity,
                 }
+
+            # Recompute total for this item
+            cart[product_id]['total'] = float(cart[product_id]['price']) * int(cart[product_id]['quantity'])
 
             request.session['cart'] = cart
             messages.success(request, 'Product added to cart!')
 
+        # Remove from cart
         elif 'remove_from_cart' in request.POST:
-            product_id = request.POST.get('product_id')
+            product_id = str(request.POST.get('product_id'))
             if product_id in cart:
                 del cart[product_id]
                 request.session['cart'] = cart
                 messages.success(request, 'Product removed from cart!')
 
+        # Checkout
         elif 'checkout' in request.POST:
             if cart:
-                # Create sale record
-                total_amount = sum(item['price'] * item['quantity'] for item in cart.values())
-                tax_amount = total_amount * 0.1  # 10% tax
+                # Recalculate totals server-side (defensive)
+                subtotal = sum(item['price'] * item['quantity'] for item in cart.values())
+                tax_amount = subtotal * 0.1  # 10% tax
                 discount_amount = float(request.POST.get('discount', 0))
 
                 sale = Sale.objects.create(
-                    total_amount=total_amount,
+                    total_amount=subtotal,
                     tax_amount=tax_amount,
                     discount_amount=discount_amount,
                     payment_method=request.POST.get('payment_method', 'Cash')
                 )
 
-                # Create transactions for each item
+                # Create transactions and decrement stock
                 for product_id, item in cart.items():
-                    item['total'] = float(item['price']) * int(item['quantity'])
+                    # ensure types
+                    item_total = float(item['price']) * int(item['quantity'])
+                    item['total'] = item_total
+
                     product = Product.objects.get(id=product_id)
                     Transaction.objects.create(
                         product=product,
@@ -213,19 +251,20 @@ def pos_interface(request):
 
                 # Clear cart
                 request.session['cart'] = {}
-                messages.success(request, f'Sale completed! Total: ${(total_amount - discount_amount + tax_amount):.2f}')
+                messages.success(request, f'Sale completed! Total: ${(subtotal - discount_amount + tax_amount):.2f}')
                 return redirect('sale_detail', pk=sale.pk)
             else:
                 messages.error(request, 'Cart is empty!')
 
-    # Calculate totals
-    subtotal = sum(item['price'] * item['quantity'] for item in cart.values())
+    # Calculate totals for display (always computed server-side)
+    subtotal = sum(item['price'] * item['quantity'] for item in cart.values()) if cart else 0.0
     tax = subtotal * 0.1
-    discount = 0
+    discount = 0.0
     total = subtotal + tax - discount
 
     context = {
-        'products': products,
+        'products': products_qs,
+        'products_list': products_list,   # <-- use this with json_script
         'cart': cart,
         'subtotal': subtotal,
         'tax': tax,

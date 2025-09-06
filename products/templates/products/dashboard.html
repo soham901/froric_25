@@ -2,6 +2,31 @@
 
 {% block title %}Dashboard - Stock Management System{% endblock %}
 
+{% block extra_js %}
+{% if low_stock_products > 0 %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Show low stock notification
+        const notification = document.createElement('div');
+        notification.className = 'alert alert-warning alert-dismissible fade show position-fixed';
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 1050; min-width: 300px;';
+        notification.innerHTML = `
+            <i class="bi bi-exclamation-triangle"></i> <strong>Low Stock Alert!</strong>
+            {{ low_stock_products }} product(s) are running low on stock.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(notification);
+        // Auto dismiss after 10 seconds
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.remove();
+            }
+        }, 10000);
+    });
+</script>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="row mb-4">
     <div class="col-md-12">

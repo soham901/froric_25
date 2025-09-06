@@ -3,6 +3,16 @@
 {% block title %}Point of Sale - Stock Management System{% endblock %}
 
 {% block content %}
+{# outputs: <script id="products-data" type="application/json">[...]</script> #}
+{{ products_list|json_script:"products-data" }}
+
+<script>
+    // expose CSRF token to JS for the dynamic form submit
+    const EASELABS = {
+        csrfToken: '{{ csrf_token }}'
+    };
+</script>
+
 <div class="row">
     <!-- Products Section -->
     <div class="col-md-8">
@@ -13,6 +23,17 @@
                 </h5>
             </div>
             <div class="card-body">
+                <!-- Barcode Scanner -->
+                <div class="mb-3">
+                    <label for="barcode" class="form-label">Barcode Scanner</label>
+                    <div class="input-group">
+                        <input type="text" id="barcode" class="form-control" placeholder="Scan or enter barcode" autocomplete="off">
+                        <button class="btn btn-outline-secondary" type="button" id="scan-btn">
+                            <i class="bi bi-upc-scan"></i> Scan
+                        </button>
+                    </div>
+                </div>
+
                 <div class="row">
                     {% for product in products %}
                         <div class="col-md-4 mb-3">
@@ -140,6 +161,104 @@
 
 {% block extra_js %}
 <script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, initializing barcode scanner...');
+
+    // Check if elements exist
+    const scanBtn = document.getElementById('scan-btn');
+    const barcodeInput = document.getElementById('barcode');
+    const productsData = document.getElementById('products-data');
+
+    console.log('Scan button found:', !!scanBtn);
+    console.log('Barcode input found:', !!barcodeInput);
+    console.log('Products data found:', !!productsData);
+
+    if (!scanBtn || !barcodeInput || !productsData) {
+        console.error('Required elements not found!');
+        return;
+    }
+
+    // Barcode scanning
+    scanBtn.addEventListener('click', function () {
+        console.log('Scan button clicked');
+        scanBarcode();
+    });
+
+    barcodeInput.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            console.log('Enter key pressed');
+            scanBarcode();
+        }
+    });
+
+    function scanBarcode() {
+        console.log('scanBarcode function called');
+        const barcode = barcodeInput.value.trim();
+        console.log('Barcode value:', barcode);
+
+        if (!barcode) {
+            alert('Please enter a barcode');
+            return;
+        }
+
+        // Find product by barcode
+        const products = JSON.parse(productsData.textContent);
+        console.log('Products loaded:', products.length);
+
+        let foundProduct = null;
+        for (let product of products) {
+            console.log('Checking product:', product.name, 'barcode:', product.barcode);
+            if (product.barcode === barcode) {
+                foundProduct = product;
+                break;
+            }
+        }
+
+        console.log('Found product:', foundProduct);
+
+        if (foundProduct) {
+            console.log('Creating form to add product to cart');
+            // Add to cart by submitting the form
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = window.location.pathname; // Ensure it posts to current page
+
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = EASELABS.csrfToken;
+            form.appendChild(csrfInput);
+
+            const productIdInput = document.createElement('input');
+            productIdInput.type = 'hidden';
+            productIdInput.name = 'product_id';
+            productIdInput.value = foundProduct.id;
+            form.appendChild(productIdInput);
+
+            const quantityInput = document.createElement('input');
+            quantityInput.type = 'hidden';
+            quantityInput.name = 'quantity';
+            quantityInput.value = '1';
+            form.appendChild(quantityInput);
+
+            const addToCartInput = document.createElement('input');
+            addToCartInput.type = 'hidden';
+            addToCartInput.name = 'add_to_cart';
+            addToCartInput.value = '1';
+            form.appendChild(addToCartInput);
+
+            document.body.appendChild(form);
+            console.log('Submitting form...');
+            form.submit();
+        } else {
+            alert('Product not found with barcode: ' + barcode);
+        }
+
+        // Clear the input
+        barcodeInput.value = '';
+    }
+});
+
 document.getElementById('discount').addEventListener('input', function() {
     // This would need AJAX for real-time total update
     // For now, we'll just let the form submit
