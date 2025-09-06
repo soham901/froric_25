@@ -31,6 +31,9 @@
                         <button class="btn btn-outline-secondary" type="button" id="scan-btn">
                             <i class="bi bi-upc-scan"></i> Scan
                         </button>
+                        <button class="btn btn-outline-primary" type="button" id="camera-scan-btn">
+                            <i class="bi bi-camera"></i> Camera Scan
+                        </button>
                     </div>
                 </div>
 
@@ -164,20 +167,23 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM loaded, initializing barcode scanner...');
 
     // Check if elements exist
     const scanBtn = document.getElementById('scan-btn');
+    const cameraScanBtn = document.getElementById('camera-scan-btn');
     const barcodeInput = document.getElementById('barcode');
     const productsData = document.getElementById('products-data');
 
     console.log('Scan button found:', !!scanBtn);
+    console.log('Camera scan button found:', !!cameraScanBtn);
     console.log('Barcode input found:', !!barcodeInput);
     console.log('Products data found:', !!productsData);
 
-    if (!scanBtn || !barcodeInput || !productsData) {
+    if (!scanBtn || !cameraScanBtn || !barcodeInput || !productsData) {
         console.error('Required elements not found!');
         return;
     }
@@ -193,6 +199,12 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('Enter key pressed');
             scanBarcode();
         }
+    });
+
+    // Camera scanning
+    cameraScanBtn.addEventListener('click', function () {
+        console.log('Camera scan button clicked');
+        startCameraScan();
     });
 
     function scanBarcode() {
@@ -260,6 +272,146 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Clear the input
         barcodeInput.value = '';
+    }
+
+    function startCameraScan() {
+        console.log('startCameraScan function called');
+
+        // Create camera overlay
+        const overlay = document.createElement('div');
+        overlay.id = 'camera-overlay';
+        overlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        `;
+
+        const cameraContainer = document.createElement('div');
+        cameraContainer.id = 'camera-container';
+        cameraContainer.style.cssText = `
+            width: 80%;
+            max-width: 500px;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+        `;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.innerHTML = '×';
+        closeBtn.style.cssText = `
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        `;
+
+        const title = document.createElement('h5');
+        title.textContent = 'Scan Barcode';
+        title.style.cssText = `
+            margin: 0 0 15px 0;
+            text-align: center;
+            color: #333;
+        `;
+
+        const videoContainer = document.createElement('div');
+        videoContainer.id = 'interactive';
+        videoContainer.style.cssText = `
+            width: 100%;
+            height: 300px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+        `;
+
+        cameraContainer.appendChild(closeBtn);
+        cameraContainer.appendChild(title);
+        cameraContainer.appendChild(videoContainer);
+        overlay.appendChild(cameraContainer);
+        document.body.appendChild(overlay);
+
+        // Initialize Quagga
+        Quagga.init({
+            inputStream: {
+                name: "Live",
+                type: "LiveStream",
+                target: document.querySelector('#interactive'),
+                constraints: {
+                    width: 640,
+                    height: 480,
+                    facingMode: "environment" // Use back camera if available
+                }
+            },
+            locator: {
+                patchSize: "medium",
+                halfSample: true
+            },
+            numOfWorkers: 2,
+            decoder: {
+                readers: ["code_128_reader", "ean_reader", "ean_8_reader", "code_39_reader", "upc_reader", "upc_e_reader"]
+            },
+            locate: true
+        }, function(err) {
+            if (err) {
+                console.error('Quagga initialization failed:', err);
+                alert('Camera access failed. Please check permissions.');
+                document.body.removeChild(overlay);
+                return;
+            }
+            console.log('Quagga initialized successfully');
+            Quagga.start();
+        });
+
+        // Handle barcode detection
+        Quagga.onDetected(function(result) {
+            console.log('Barcode detected:', result.codeResult.code);
+            const barcode = result.codeResult.code;
+
+            // Stop scanning
+            Quagga.stop();
+
+            // Remove overlay
+            document.body.removeChild(overlay);
+
+            // Process the barcode
+            processDetectedBarcode(barcode);
+        });
+
+        // Handle close button
+        closeBtn.addEventListener('click', function() {
+            Quagga.stop();
+            document.body.removeChild(overlay);
+        });
+
+        // Handle overlay click to close
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) {
+                Quagga.stop();
+                document.body.removeChild(overlay);
+            }
+        });
+    }
+
+    function processDetectedBarcode(barcode) {
+        console.log('Processing detected barcode:', barcode);
+
+        // Set the barcode in the input field
+        barcodeInput.value = barcode;
+
+        // Process it the same way as manual entry
+        scanBarcode();
     }
 });
 
