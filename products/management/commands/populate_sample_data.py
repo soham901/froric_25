@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
-from products.models import Category, Product, Transaction, Sale
+from products.models import Category, Product, Transaction, Sale, UserProfile
+from django.contrib.auth.models import User
 from decimal import Decimal
 from django.utils import timezone
 import random
@@ -95,5 +96,40 @@ class Command(BaseCommand):
                 payment_method=random.choice(['Cash', 'Card', 'Online']),
             )
 
+        # Create sample users with different roles
+        users_data = [
+            {'username': 'owner', 'email': 'owner@company.com', 'password': 'owner123', 'role': 'owner', 'first_name': 'John', 'last_name': 'Owner'},
+            {'username': 'manager', 'email': 'manager@company.com', 'password': 'manager123', 'role': 'manager', 'first_name': 'Jane', 'last_name': 'Manager'},
+            {'username': 'staff1', 'email': 'staff1@company.com', 'password': 'staff123', 'role': 'staff', 'first_name': 'Bob', 'last_name': 'Staff'},
+            {'username': 'staff2', 'email': 'staff2@company.com', 'password': 'staff123', 'role': 'staff', 'first_name': 'Alice', 'last_name': 'Staff'},
+        ]
+
+        for user_data in users_data:
+            user, created = User.objects.get_or_create(
+                username=user_data['username'],
+                defaults={
+                    'email': user_data['email'],
+                    'first_name': user_data['first_name'],
+                    'last_name': user_data['last_name'],
+                }
+            )
+            if created:
+                user.set_password(user_data['password'])
+                user.save()
+                UserProfile.objects.get_or_create(
+                    user=user,
+                    defaults={
+                        'role': user_data['role'],
+                        'phone': f'+1-555-{random.randint(100, 999)}-{random.randint(1000, 9999)}',
+                        'address': f'{random.randint(100, 999)} Main St, City, State {random.randint(10000, 99999)}'
+                    }
+                )
+                self.stdout.write(f'Created user: {user.username} (Role: {user_data["role"]})')
+
         self.stdout.write(self.style.SUCCESS('Sample data created successfully!'))
-        self.stdout.write('Admin login: admin / admin123')
+        self.stdout.write('Sample User Accounts:')
+        self.stdout.write('  Owner: owner / owner123')
+        self.stdout.write('  Manager: manager / manager123')
+        self.stdout.write('  Staff: staff1 / staff123')
+        self.stdout.write('  Staff: staff2 / staff123')
+        self.stdout.write('  Admin: admin / admin123 (if exists)')

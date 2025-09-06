@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Product, Transaction, Sale
+from .models import Category, Product, Transaction, Sale, UserProfile
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -23,3 +23,9 @@ class TransactionAdmin(admin.ModelAdmin):
 class SaleAdmin(admin.ModelAdmin):
     list_display = ['total_amount', 'net_amount', 'payment_method', 'created_at']
     list_filter = ['payment_method', 'created_at']
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ['user', 'role', 'phone']
+    list_filter = ['role']
+    search_fields = ['user__username', 'user__email']

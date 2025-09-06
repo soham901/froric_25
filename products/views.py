@@ -4,14 +4,19 @@ from django.urls import reverse_lazy
 from django.db import models
 from django.db.models import Sum, Count
 from django.contrib import messages
+from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth.decorators import login_required
+from django.utils.decorators import method_decorator
+from django.contrib.auth.forms import AuthenticationForm
 from django import forms
 from django.utils import timezone
-from .models import Product, Category, Transaction, Sale
+from .models import Product, Category, Transaction, Sale, UserProfile
 from .forms import ProductForm, TransactionForm
 import json
 
 
 
+@login_required
 def dashboard(request):
     # Key metrics
     total_products = Product.objects.count()
@@ -99,6 +104,7 @@ def dashboard(request):
     }
     return render(request, 'products/dashboard.html', context)
 
+@method_decorator(login_required, name='dispatch')
 class ProductListView(ListView):
     model = Product
     template_name = 'products/product_list.html'
@@ -122,6 +128,7 @@ class ProductListView(ListView):
         context['categories'] = Category.objects.all()
         return context
 
+@method_decorator(login_required, name='dispatch')
 class ProductCreateView(CreateView):
     model = Product
     form_class = ProductForm
@@ -198,7 +205,7 @@ class TransactionListView(ListView):
         context['products'] = Product.objects.all()
         return context
 
-def transaction_create(request, transaction_type):
+def transaction_create(request, transaction_type, product_id=None):
     if request.method == 'POST':
         form = TransactionForm(request.POST)
         if form.is_valid():
@@ -218,7 +225,17 @@ def transaction_create(request, transaction_type):
             messages.success(request, f'Transaction created successfully!')
             return redirect('transaction_list')
     else:
-        form = TransactionForm()
+        # Check for product_id from URL or query parameter
+        initial_data = {}
+        selected_product_id = product_id or request.GET.get('product')
+
+        if selected_product_id:
+            try:
+                product = Product.objects.get(pk=selected_product_id)
+                initial_data['product'] = product
+            except Product.DoesNotExist:
+                pass
+        form = TransactionForm(initial=initial_data)
 
     return render(request, 'products/transaction_form.html', {
         'form': form,
@@ -256,6 +273,29 @@ def pos_interface(request):
         item['quantity'] = int(item.get('quantity', 0))
         item['total'] = float(item.get('total', item['price'] * item['quantity']))
         cart[pid] = item
+
+    # Check for product parameter to auto-add to cart
+    product_id = request.GET.get('product')
+    if product_id and not request.method == 'POST':
+        try:
+            product = Product.objects.get(id=product_id, stock_quantity__gt=0)
+            product_id_str = str(product_id)
+
+            if product_id_str in cart:
+                cart[product_id_str]['quantity'] += 1
+            else:
+                cart[product_id_str] = {
+                    'name': product.name,
+                    'price': float(product.selling_price),
+                    'quantity': 1,
+                }
+
+            # Recompute total for this item
+            cart[product_id_str]['total'] = float(cart[product_id_str]['price']) * int(cart[product_id_str]['quantity'])
+            request.session['cart'] = cart
+            messages.success(request, f'{product.name} added to cart!')
+        except Product.DoesNotExist:
+            pass
 
     if request.method == 'POST':
         # Add to cart
@@ -559,6 +599,43 @@ def export_inventory_pdf(request):
     buffer.close()
     response.write(pdf)
     return response
+
+# Authentication Views
+def login_view(request):
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            username = form.cleaned_data.get('username')
+            password = form.cleaned_data.get('password')
+            user = authenticate(username=username, password=password)
+            if user is not None:
+                login(request, user)
+                messages.success(request, f"Welcome back, {username}!")
+                return redirect('dashboard')
+            else:
+                messages.error(request, "Invalid username or password.")
+        else:
+            messages.error(request, "Invalid username or password.")
+    else:
+        form = AuthenticationForm()
+    return render(request, 'products/login.html', {'form': form})
+
+def logout_view(request):
+    logout(request)
+    messages.info(request, "You have been logged out.")
+    return redirect('login')
+
+@login_required
+def user_profile(request):
+    profile, created = UserProfile.objects.get_or_create(user=request.user)
+    if request.method == 'POST':
+        profile.role = request.POST.get('role', profile.role)
+        profile.phone = request.POST.get('phone', profile.phone)
+        profile.address = request.POST.get('address', profile.address)
+        profile.save()
+        messages.success(request, "Profile updated successfully!")
+        return redirect('user_profile')
+    return render(request, 'products/user_profile.html', {'profile': profile})
 
 def export_sales_pdf(request):
     from reportlab.lib import colors
