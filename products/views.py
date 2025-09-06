@@ -103,6 +103,20 @@ class ProductDeleteView(DeleteView):
         messages.success(self.request, 'Product deleted successfully!')
         return super().delete(request, *args, **kwargs)
 
+def product_detail(request, pk):
+    product = get_object_or_404(Product.objects.select_related('category'), pk=pk)
+    recent_transactions = Transaction.objects.filter(product=product).order_by('-date')[:10]
+
+    # Calculate total inventory value
+    total_value = product.stock_quantity * product.cost_price
+
+    context = {
+        'product': product,
+        'recent_transactions': recent_transactions,
+        'total_value': total_value,
+    }
+    return render(request, 'products/product_detail.html', context)
+
 class TransactionListView(ListView):
     model = Transaction
     template_name = 'products/transaction_list.html'
@@ -269,7 +283,7 @@ def pos_interface(request):
         'subtotal': subtotal,
         'tax': tax,
         'discount': discount,
-        'total': total,
+        'total': atotal,
     }
     return render(request, 'products/pos.html', context)
 
