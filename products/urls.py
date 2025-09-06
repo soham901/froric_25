@@ -16,5 +16,9 @@ urlpatterns = [
     path('sales/<int:pk>/', views.sale_detail, name='sale_detail'),
     path('reports/', views.reports, name='reports'),
     path('reports/inventory/csv/', views.export_inventory_csv, name='export_inventory_csv'),
+    path('reports/inventory/excel/', views.export_inventory_excel, name='export_inventory_excel'),
+    path('reports/inventory/pdf/', views.export_inventory_pdf, name='export_inventory_pdf'),
     path('reports/sales/csv/', views.export_sales_csv, name='export_sales_csv'),
+    path('reports/sales/excel/', views.export_sales_excel, name='export_sales_excel'),
+    path('reports/sales/pdf/', views.export_sales_pdf, name='export_sales_pdf'),
 ]

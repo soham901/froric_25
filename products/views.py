@@ -283,7 +283,7 @@ def pos_interface(request):
         'subtotal': subtotal,
         'tax': tax,
         'discount': discount,
-        'total': atotal,
+        'total': total,
     }
     return render(request, 'products/pos.html', context)
 
@@ -381,4 +381,176 @@ def export_sales_csv(request):
             sale.payment_method
         ])
 
+    return response
+
+def export_inventory_excel(request):
+    from openpyxl import Workbook
+    from django.http import HttpResponse
+
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="inventory_report.xlsx"'
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Inventory Report"
+
+    # Header
+    headers = ['Product Name', 'Category', 'Stock Quantity', 'Cost Price', 'Selling Price', 'Total Value', 'Status']
+    for col_num, header in enumerate(headers, 1):
+        ws.cell(row=1, column=col_num, value=header)
+
+    # Data
+    products = Product.objects.select_related('category').annotate(
+        total_value=models.F('stock_quantity') * models.F('cost_price')
+    ).order_by('name')
+
+    for row_num, product in enumerate(products, 2):
+        ws.cell(row=row_num, column=1, value=product.name)
+        ws.cell(row=row_num, column=2, value=product.category.name)
+        ws.cell(row=row_num, column=3, value=product.stock_quantity)
+        ws.cell(row=row_num, column=4, value=float(product.cost_price))
+        ws.cell(row=row_num, column=5, value=float(product.selling_price))
+        ws.cell(row=row_num, column=6, value=float(product.total_value))
+        ws.cell(row=row_num, column=7, value='Low Stock' if product.is_low_stock else 'In Stock')
+
+    wb.save(response)
+    return response
+
+def export_sales_excel(request):
+    from openpyxl import Workbook
+    from django.http import HttpResponse
+
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = 'attachment; filename="sales_report.xlsx"'
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Sales Report"
+
+    # Header
+    headers = ['Sale ID', 'Date', 'Total Amount', 'Tax', 'Discount', 'Net Amount', 'Payment Method']
+    for col_num, header in enumerate(headers, 1):
+        ws.cell(row=1, column=col_num, value=header)
+
+    # Data
+    sales = Sale.objects.all().order_by('-created_at')
+
+    for row_num, sale in enumerate(sales, 2):
+        ws.cell(row=row_num, column=1, value=sale.id)
+        ws.cell(row=row_num, column=2, value=sale.created_at.strftime('%Y-%m-%d %H:%M:%S'))
+        ws.cell(row=row_num, column=3, value=float(sale.total_amount))
+        ws.cell(row=row_num, column=4, value=float(sale.tax_amount))
+        ws.cell(row=row_num, column=5, value=float(sale.discount_amount))
+        ws.cell(row=row_num, column=6, value=float(sale.net_amount))
+        ws.cell(row=row_num, column=7, value=sale.payment_method)
+
+    wb.save(response)
+    return response
+
+def export_inventory_pdf(request):
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter, A4
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet
+    from django.http import HttpResponse
+    from io import BytesIO
+
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="inventory_report.pdf"'
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4)
+    elements = []
+
+    styles = getSampleStyleSheet()
+    elements.append(Paragraph("Inventory Report", styles['Heading1']))
+    elements.append(Spacer(1, 12))
+
+    # Data
+    products = Product.objects.select_related('category').annotate(
+        total_value=models.F('stock_quantity') * models.F('cost_price')
+    ).order_by('name')
+
+    data = [['Product Name', 'Category', 'Stock', 'Cost Price', 'Selling Price', 'Total Value', 'Status']]
+    for product in products:
+        data.append([
+            product.name,
+            product.category.name,
+            str(product.stock_quantity),
+            f'${product.cost_price:.2f}',
+            f'${product.selling_price:.2f}',
+            f'${product.total_value:.2f}',
+            'Low Stock' if product.is_low_stock else 'In Stock'
+        ])
+
+    table = Table(data)
+    table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 14),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black)
+    ]))
+
+    elements.append(table)
+    doc.build(elements)
+    pdf = buffer.getvalue()
+    buffer.close()
+    response.write(pdf)
+    return response
+
+def export_sales_pdf(request):
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter, A4
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet
+    from django.http import HttpResponse
+    from io import BytesIO
+
+    response = HttpResponse(content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="sales_report.pdf"'
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4)
+    elements = []
+
+    styles = getSampleStyleSheet()
+    elements.append(Paragraph("Sales Report", styles['Heading1']))
+    elements.append(Spacer(1, 12))
+
+    # Data
+    sales = Sale.objects.all().order_by('-created_at')
+
+    data = [['Sale ID', 'Date', 'Total Amount', 'Tax', 'Discount', 'Net Amount', 'Payment Method']]
+    for sale in sales:
+        data.append([
+            str(sale.id),
+            sale.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+            f'${sale.total_amount:.2f}',
+            f'${sale.tax_amount:.2f}',
+            f'${sale.discount_amount:.2f}',
+            f'${sale.net_amount:.2f}',
+            sale.payment_method
+        ])
+
+    table = Table(data)
+    table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 14),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black)
+    ]))
+
+    elements.append(table)
+    doc.build(elements)
+    pdf = buffer.getvalue()
+    buffer.close()
+    response.write(pdf)
     return response
