@@ -25,7 +25,7 @@ The application is fully functional and ready for hackathon presentation!
 - [x] Mobile-responsive improvements
 
 ### Medium Priority
-- [ ] Add data visualization charts (Chart.js)
+- [x] Add data visualization charts (Chart.js)
 - [ ] Implement user authentication system
 - [ ] Add multi-currency support
 - [ ] Email notifications for low stock alerts

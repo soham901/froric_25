@@ -7,6 +7,7 @@ from django.contrib import messages
 from django import forms
 from django.utils import timezone
 from .models import Product, Category, Transaction, Sale
+import json
 
 class TransactionForm(forms.ModelForm):
     class Meta:
@@ -32,12 +33,76 @@ def dashboard(request):
     # Today's sales (simplified - in real app would filter by date)
     todays_sales = Sale.objects.aggregate(total=Sum('total_amount'))['total'] or 0
 
+    # Chart data - Stock by category
+    stock_by_category = Product.objects.values('category__name').annotate(
+        total_stock=Sum('stock_quantity')
+    ).order_by('category__name')
+
+    # Chart data - Top selling products (all time, fallback to recent)
+    from datetime import datetime, timedelta
+    thirty_days_ago = datetime.now() - timedelta(days=30)
+    top_products = Transaction.objects.filter(
+        transaction_type='SALE'
+    ).values('product__name').annotate(
+        total_sold=Sum('quantity')
+    ).order_by('-total_sold')[:5]
+
+    # If no recent sales, get all sales data
+    if not top_products:
+        top_products = Transaction.objects.filter(
+            transaction_type='SALE'
+        ).values('product__name').annotate(
+            total_sold=Sum('quantity')
+        ).order_by('-total_sold')[:5]
+
+    # Chart data - Sales over time (last 7 days, or hourly for today if no historical data)
+    sales_over_time = []
+    seven_days_ago = datetime.now() - timedelta(days=7)
+
+    # First try to get daily data for the last 7 days
+    for i in range(7):
+        date = (datetime.now() - timedelta(days=i)).date()
+        daily_total = Sale.objects.filter(
+            created_at__date=date
+        ).aggregate(total=Sum('total_amount'))['total'] or 0
+
+        if daily_total > 0:
+            sales_over_time.append({
+                'date': date.isoformat(),
+                'daily_sales': float(daily_total)
+            })
+
+    # If we only have today's data, show hourly breakdown for today
+    if len(sales_over_time) <= 1:
+        sales_over_time = []
+        today = datetime.now().date()
+        for hour in range(24):
+            start_time = datetime.combine(today, datetime.min.time()) + timedelta(hours=hour)
+            end_time = start_time + timedelta(hours=1)
+
+            hourly_total = Sale.objects.filter(
+                created_at__gte=start_time,
+                created_at__lt=end_time
+            ).aggregate(total=Sum('total_amount'))['total'] or 0
+
+            if hourly_total > 0:
+                sales_over_time.append({
+                    'date': f'{hour}:00',
+                    'daily_sales': float(hourly_total)
+                })
+
+    # Sort by date/time
+    sales_over_time.sort(key=lambda x: x['date'])
+
     context = {
         'total_products': total_products,
         'low_stock_products': low_stock_products,
         'total_stock_value': total_stock_value,
         'todays_sales': todays_sales,
         'recent_transactions': recent_transactions,
+        'stock_by_category': list(stock_by_category),
+        'top_products': list(top_products),
+        'sales_over_time': list(sales_over_time),
     }
     return render(request, 'products/dashboard.html', context)
 
