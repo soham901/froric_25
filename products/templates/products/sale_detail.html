@@ -47,17 +47,80 @@
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">Receipt</h5>
-            </div>
-            <div class="card-body text-center">
-                <h2>Stock Management</h2>
-                <p>Sale Receipt #{{ sale.id }}</p>
-                <p>{{ sale.created_at|date:"M d, Y H:i" }}</p>
-                <hr>
-                <h4 class="text-primary">₹{{ sale.net_amount|floatformat:2 }}</h4>
-                <p>{{ sale.payment_method }}</p>
+        <div class="card receipt-card">
+            <div class="card-body p-0">
+                <!-- Receipt Header -->
+                <div class="receipt-header text-center py-3">
+                    <h4 class="mb-1">🛒 STORE NAME</h4>
+                    <p class="mb-1 small">123 Business Street, City</p>
+                    <p class="mb-0 small">Phone: +91 12345 67890</p>
+                </div>
+
+                <hr class="my-2">
+
+                <!-- Receipt Body -->
+                <div class="receipt-body px-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small">Receipt #:</span>
+                        <span class="small fw-bold">{{ sale.id }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="small">Date:</span>
+                        <span class="small">{{ sale.created_at|date:"d/m/Y" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="small">Time:</span>
+                        <span class="small">{{ sale.created_at|date:"H:i" }}</span>
+                    </div>
+
+                    <hr class="my-2">
+
+                    <!-- Items -->
+                    {% for transaction in transactions %}
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small">{{ transaction.product.name }}</span>
+                        <span class="small">{{ transaction.quantity }} × ₹{{ transaction.price_per_unit|floatformat:2 }}</span>
+                    </div>
+                    {% endfor %}
+
+                    <hr class="my-2">
+
+                    <!-- Totals -->
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small">Subtotal:</span>
+                        <span class="small">₹{{ sale.total_amount|floatformat:2 }}</span>
+                    </div>
+                    {% if sale.tax_amount %}
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small">Tax (10%):</span>
+                        <span class="small">₹{{ sale.tax_amount|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+                    {% if sale.discount_amount %}
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="small">Discount:</span>
+                        <span class="small">-₹{{ sale.discount_amount|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+
+                    <hr class="my-2">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-bold">TOTAL:</span>
+                        <span class="fw-bold">₹{{ sale.net_amount|floatformat:2 }}</span>
+                    </div>
+
+                    <div class="text-center mb-2">
+                        <span class="small">Payment: {{ sale.payment_method }}</span>
+                    </div>
+
+                    <hr class="my-2">
+
+                    <div class="text-center">
+                        <p class="small mb-1">Thank you for your business!</p>
+                        <p class="small mb-0">Please visit again</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -105,8 +168,32 @@
 
 {% block extra_css %}
 <style>
+.receipt-card {
+    max-width: 300px;
+    margin: 0 auto;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+    background: #f8f9fa;
+}
+
+.receipt-header {
+    background: #343a40;
+    color: white;
+    border-radius: 8px 8px 0 0;
+}
+
+.receipt-body {
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.receipt-body .small {
+    font-size: 11px;
+}
+
 @media print {
-    .btn, .card-header, nav, .mb-4 {
+    .btn, .card-header, nav, .mb-4, .col-md-8 {
         display: none !important;
     }
     .card {
@@ -115,6 +202,21 @@
     }
     .card-body {
         padding: 0 !important;
+    }
+    .receipt-card {
+        max-width: none;
+        border: none;
+        background: white;
+        font-family: 'Courier New', monospace;
+    }
+    .receipt-header {
+        background: black !important;
+        color: white !important;
+        -webkit-print-color-adjust: exact;
+        color-adjust: exact;
+    }
+    body {
+        background: white !important;
     }
 }
 </style>
